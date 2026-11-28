@@ -1,6 +1,8 @@
 package br.com.projects.springdatajpa.controller;
 
 import br.com.projects.springdatajpa.controller.dto.AutorDTO;
+import br.com.projects.springdatajpa.controller.dto.ErroResposta;
+import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.service.AutorService;
 import org.springframework.http.ResponseEntity;
@@ -22,17 +24,22 @@ public class AutorController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> cadastrarAutor(@RequestBody AutorDTO dto){
-        Autor autor = dto.mapearParaAutor();
-        service.salvar(autor);
+    public ResponseEntity<Object> salvar(@RequestBody AutorDTO autor){
+        try {
+            Autor autorEntidade = autor.mapearParaAutor();
+            service.salvar(autorEntidade);
 
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(autor.getId())
-                .toUri();
+            URI location = ServletUriComponentsBuilder
+                    .fromCurrentRequest()
+                    .path("/{id}")
+                    .buildAndExpand(autorEntidade.getId())
+                    .toUri();
 
-        return ResponseEntity.created(location).build();
+            return ResponseEntity.created(location).build();
+        } catch (RegistroDuplicadoException e){
+            var erroDTO = ErroResposta.conflito(e.getMessage());
+            return ResponseEntity.status(erroDTO.status()).body(erroDTO);
+        }
     }
 
     @GetMapping("/{id}")
