@@ -2,7 +2,7 @@ package br.com.projects.springdatajpa.controller;
 
 import br.com.projects.springdatajpa.controller.dto.AutorDTO;
 import br.com.projects.springdatajpa.controller.dto.ErroResposta;
-import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitida;
+import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
 import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.service.AutorService;
@@ -83,7 +83,7 @@ public class AutorController {
             }
             service.deletar(autorOptional.get());
             return ResponseEntity.noContent().build();
-        } catch (OperacaoNaoPermitida e){
+        } catch (OperacaoNaoPermitidaException e){
             var erroResposta = ErroResposta.respostaPadrao(e.getMessage());
             return ResponseEntity.status(erroResposta.status()).body(erroResposta);
         }
