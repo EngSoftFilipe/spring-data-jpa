@@ -5,6 +5,7 @@ import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.repository.AutorRepository;
 import br.com.projects.springdatajpa.repository.LivroRepository;
 import br.com.projects.springdatajpa.validator.AutorValidador;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,20 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class AutorService {
 
     private final AutorRepository repository;
     private final AutorValidador validator;
     private final LivroRepository livroRepository;
-
-    public AutorService(
-            AutorRepository repository,
-            AutorValidador validator,
-            LivroRepository livroRepository){
-        this.repository = repository;
-        this.validator = validator;
-        this.livroRepository = livroRepository;
-    }
 
     public Autor salvar(Autor autor){
         validator.validar(autor);
