@@ -2,6 +2,7 @@ package br.com.projects.springdatajpa.controller;
 
 import br.com.projects.springdatajpa.controller.dto.AutorDTO;
 import br.com.projects.springdatajpa.controller.dto.ErroResposta;
+import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitida;
 import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.service.AutorService;
@@ -73,22 +74,32 @@ public class AutorController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarAutor(@PathVariable String id){
-        var idAutor = UUID.fromString(id);
-        Optional<Autor> autorOptional = service.obterPorId(idAutor);
-        if(autorOptional.isEmpty()){
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Object> deletarAutor(@PathVariable String id){
+        try {
+            var idAutor = UUID.fromString(id);
+            Optional<Autor> autorOptional = service.obterPorId(idAutor);
+            if (autorOptional.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            service.deletar(autorOptional.get());
+            return ResponseEntity.noContent().build();
+        } catch (OperacaoNaoPermitida e){
+            var erroResposta = ErroResposta.respostaPadrao(e.getMessage());
+            return ResponseEntity.status(erroResposta.status()).body(erroResposta);
         }
-        service.deletar(autorOptional.get());
-        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Void> atualizarAutor(@PathVariable UUID id, @RequestBody AutorDTO dto){
-        Optional<Autor> atualizado = service.atualizarAutor(id, dto.mapearParaAutor());
-        if(atualizado.isEmpty()){
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Object> atualizarAutor(@PathVariable UUID id, @RequestBody AutorDTO dto){
+        try {
+            Optional<Autor> atualizado = service.atualizarAutor(id, dto.mapearParaAutor());
+            if (atualizado.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.noContent().build();
+        } catch (RegistroDuplicadoException e){
+            var erroDTO = ErroResposta.conflito(e.getMessage());
+            return ResponseEntity.status(erroDTO.status()).body(erroDTO);
         }
-        return ResponseEntity.noContent().build();
     }
 }

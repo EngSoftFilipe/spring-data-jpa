@@ -1,7 +1,9 @@
 package br.com.projects.springdatajpa.service;
 
+import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitida;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.repository.AutorRepository;
+import br.com.projects.springdatajpa.repository.LivroRepository;
 import br.com.projects.springdatajpa.validator.AutorValidador;
 import org.springframework.stereotype.Service;
 
@@ -14,10 +16,15 @@ public class AutorService {
 
     private final AutorRepository repository;
     private final AutorValidador validator;
+    private final LivroRepository livroRepository;
 
-    public AutorService(AutorRepository repository, AutorValidador validator){
+    public AutorService(
+            AutorRepository repository,
+            AutorValidador validator,
+            LivroRepository livroRepository){
         this.repository = repository;
         this.validator = validator;
+        this.livroRepository = livroRepository;
     }
 
     public Autor salvar(Autor autor){
@@ -30,6 +37,9 @@ public class AutorService {
     }
 
     public void deletar(Autor autor){
+        if(possuiLivro(autor)){
+            throw new OperacaoNaoPermitida("Não é permitido excluir um autor que possui livros cadastrados!");
+        }
         repository.delete(autor);
     }
 
@@ -54,5 +64,9 @@ public class AutorService {
             validator.validar(autor);
             return repository.save(autor);
         });
+    }
+
+    public boolean possuiLivro(Autor autor){
+        return livroRepository.existsByAutor(autor);
     }
 }
