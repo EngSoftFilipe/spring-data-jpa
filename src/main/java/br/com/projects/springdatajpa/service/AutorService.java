@@ -1,6 +1,6 @@
 package br.com.projects.springdatajpa.service;
 
-import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitida;
+import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.repository.AutorRepository;
 import br.com.projects.springdatajpa.repository.LivroRepository;
@@ -38,7 +38,7 @@ public class AutorService {
 
     public void deletar(Autor autor){
         if(possuiLivro(autor)){
-            throw new OperacaoNaoPermitida("Não é permitido excluir um autor que possui livros cadastrados!");
+            throw new OperacaoNaoPermitidaException("Não é permitido excluir um autor que possui livros cadastrados!");
         }
         repository.delete(autor);
     }
