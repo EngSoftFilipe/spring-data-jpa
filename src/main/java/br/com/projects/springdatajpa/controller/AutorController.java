@@ -6,6 +6,7 @@ import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
 import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.service.AutorService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -25,7 +26,7 @@ public class AutorController {
     }
 
     @PostMapping
-    public ResponseEntity<Object> salvar(@RequestBody AutorDTO autor){
+    public ResponseEntity<Object> salvar(@RequestBody @Valid AutorDTO autor){
         try {
             Autor autorEntidade = autor.mapearParaAutor();
             service.salvar(autorEntidade);
@@ -90,7 +91,7 @@ public class AutorController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Object> atualizarAutor(@PathVariable UUID id, @RequestBody AutorDTO dto){
+    public ResponseEntity<Object> atualizarAutor(@PathVariable UUID id, @RequestBody @Valid AutorDTO dto){
         try {
             Optional<Autor> atualizado = service.atualizarAutor(id, dto.mapearParaAutor());
             if (atualizado.isEmpty()) {
