@@ -6,6 +6,8 @@ import br.com.projects.springdatajpa.repository.AutorRepository;
 import br.com.projects.springdatajpa.repository.LivroRepository;
 import br.com.projects.springdatajpa.validator.AutorValidador;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -37,16 +39,16 @@ public class AutorService {
     }
 
     public List<Autor> pesquisaDetalhada(String nome, String nacionalidade){
-        if(nome != null && nacionalidade != null){
-            return repository.findByNomeContainingIgnoreCaseAndNacionalidadeContainingIgnoreCase(nome, nacionalidade);
-        }
-        if(nome != null){
-            return repository.findByNomeContainingIgnoreCase(nome);
-        }
-        if(nacionalidade != null){
-            return repository.findByNacionalidadeContainingIgnoreCase(nacionalidade);
-        }
-        return repository.findAll();
+        var autor = new Autor();
+        autor.setNome(nome);
+        autor.setNacionalidade(nacionalidade);
+        ExampleMatcher matcher = ExampleMatcher
+                .matching()
+                .withIgnoreNullValues()
+                .withIgnoreCase()
+                .withStringMatcher(ExampleMatcher.StringMatcher.CONTAINING);
+        Example<Autor> autorExample = Example.of(autor, matcher);
+        return repository.findAll(autorExample);
     }
 
     public Optional<Autor> atualizarAutor(UUID id, Autor dadosAtualizados){
