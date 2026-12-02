@@ -13,13 +13,13 @@ import java.util.UUID;
 public record AutorDTO(
         UUID id,
         @NotBlank(message = "Campo obrigatório")
-        @Size(max = 100, message = "Máximo de 100 caracteres")
+        @Size(min = 1, max = 100, message = "Máximo de 100 caracteres")
         String nome,
         @NotNull(message = "Campo obrigatório")
         @PastOrPresent(message = "Não pode ser uma data futura")
         LocalDate dataNascimento,
         @NotBlank(message = "Campo obrigatório")
-        @Size(max = 50, message = "Máximo de 50 caracteres")
+        @Size(min = 1, max = 50, message = "Máximo de 50 caracteres")
         String nacionalidade) {
 
     public Autor mapearParaAutor(){
