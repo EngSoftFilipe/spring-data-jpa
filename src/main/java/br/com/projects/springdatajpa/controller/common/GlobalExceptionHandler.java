@@ -2,6 +2,11 @@ package br.com.projects.springdatajpa.controller.common;
 
 import br.com.projects.springdatajpa.controller.dto.ErroCampo;
 import br.com.projects.springdatajpa.controller.dto.ErroResposta;
+import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
+import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
+import br.com.projects.springdatajpa.exceptions.RegistroNaoEncontradoException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,9 +19,10 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // 422: o @Valid reprovou o DTO (campo vazio, data futura...)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
-    public ErroResposta handleMethodArgumentNotValidException(MethodArgumentNotValidException e){
+    public ErroResposta handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
         List<FieldError> fieldErrors = e.getFieldErrors();
         List<ErroCampo> listaErros = fieldErrors
                 .stream()
@@ -26,5 +32,38 @@ public class GlobalExceptionHandler {
                 HttpStatus.UNPROCESSABLE_CONTENT.value(),
                 "Erro de validação",
                 listaErros);
+    }
+
+    // 409: o validator encontrou um registro duplicado
+    @ExceptionHandler(RegistroDuplicadoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErroResposta handleRegistroDuplicado(RegistroDuplicadoException e) {
+        return ErroResposta.conflito(e.getMessage());
+    }
+
+    // 409: a constraint do banco barrou (ex: ISBN repetido)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErroResposta handleDataIntegrity(DataIntegrityViolationException e) {
+        String mensagem = "Registro duplicado";
+        if (e.getCause() instanceof ConstraintViolationException cve
+                && "uk_livro_isbn".equals(cve.getConstraintName())) {
+            mensagem = "ISBN já cadastrado";
+        }
+        return ErroResposta.conflito(mensagem);
+    }
+
+    // 404: o registro buscado não existe (ex: idAutor inválido)
+    @ExceptionHandler(RegistroNaoEncontradoException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErroResposta handleRegistroNaoEncontrado(RegistroNaoEncontradoException e) {
+        return new ErroResposta(HttpStatus.NOT_FOUND.value(), e.getMessage(), List.of());
+    }
+
+    // 400: a regra de negócio não permite a operação (ex: excluir autor com livros)
+    @ExceptionHandler(OperacaoNaoPermitidaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErroResposta handleOperacaoNaoPermitida(OperacaoNaoPermitidaException e) {
+        return ErroResposta.respostaPadrao(e.getMessage());
     }
 }
