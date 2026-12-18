@@ -1,6 +1,5 @@
 package br.com.projects.springdatajpa.controller.dto;
 
-import br.com.projects.springdatajpa.model.Autor;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -21,12 +20,4 @@ public record AutorDTO(
         @NotBlank(message = "Campo obrigatório")
         @Size(min = 1, max = 50, message = "Máximo de 50 caracteres")
         String nacionalidade) {
-
-    public Autor mapearParaAutor(){
-        Autor autor = new Autor();
-        autor.setNome(this.nome);
-        autor.setDataNascimento(this.dataNascimento);
-        autor.setNacionalidade(this.nacionalidade);
-        return autor;
-    }
 }
