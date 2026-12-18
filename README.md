@@ -1,25 +1,46 @@
 # Spring Data JPA
 
-Projeto de estudo de **Spring Data JPA**, com banco **PostgreSQL** rodando em **Docker** e versionamento do banco com **Flyway**.
+> Projeto de estudos: o código evolui conforme avanço no curso de Spring Boot, então algumas partes ainda podem mudar.
 
-O projeto modela uma livraria simples, com autores e livros, para praticar o mapeamento de entidades, relacionamentos e a configuração de acesso a dados no Spring Boot.
+API REST de uma livraria simples, com autores e livros, construída com **Spring Boot**, banco **PostgreSQL** rodando em **Docker** e versionamento do banco com **Flyway**.
+
+O objetivo é praticar o mapeamento de entidades, relacionamentos, a construção de endpoints REST, validação, tratamento de erros e mapeamento entre entidades e DTOs.
 
 > Em evolução: novas funcionalidades são adicionadas conforme avanço nos estudos.
- 
+
 ---
 
 ## Tecnologias
 
 - **Java 21**
 - **Spring Boot 4**
+- **Spring Web MVC**: endpoints REST
 - **Spring Data JPA / Hibernate**: mapeamento das entidades e acesso ao banco
+- **Bean Validation**: validação dos dados de entrada
+- **MapStruct**: conversão entre entidades e DTOs, gerada em tempo de compilação
 - **PostgreSQL 18**: banco de dados, rodando em container
 - **Docker**: containers do banco e do pgAdmin
 - **pgAdmin**: ferramenta visual para consultar o banco
 - **Flyway**: criação e versionamento das tabelas por scripts SQL
 - **HikariCP**: pool de conexões
-- **Lombok**: geração de getters e setters
+- **Lombok**: geração de getters, setters e construtores
 - **Maven**: gerenciamento de dependências
+
+---
+
+## Endpoints
+
+| Método | Rota             | Descrição                                        |
+|--------|------------------|--------------------------------------------------|
+| POST   | `/autores`       | Cadastra um autor                                |
+| GET    | `/autores/{id}`  | Busca um autor pelo id                           |
+| GET    | `/autores`       | Pesquisa autores por `nome` e/ou `nacionalidade` |
+| PUT    | `/autores/{id}`  | Atualiza um autor                                |
+| DELETE | `/autores/{id}`  | Remove um autor (bloqueado se ele tiver livros)  |
+| POST   | `/livros`        | Cadastra um livro vinculado a um autor           |
+
+Respostas usadas: `201` com cabeçalho `Location` no cadastro, `200` nas buscas, `204` na atualização e na remoção, `404` quando o registro não existe e `409` em caso de registro duplicado.
+
 ---
 
 ## Modelo de dados
@@ -39,6 +60,8 @@ nacionalidade    (varchar 50)        data_publicacao  (date)
 - Um autor pode ter vários livros (`@OneToMany`), e cada livro pertence a um autor (`@ManyToOne`)
 - O gênero do livro é um `enum` (`FICCAO`, `FANTASIA`, `MISTERIO`, `ROMANCE`, `BIOGRAFIA`, `HQ`), salvo pelo nome com `EnumType.STRING`
 - O preço usa `BigDecimal` no Java e `numeric` no banco, para guardar o valor exato
+- As duas tabelas têm colunas de auditoria, adicionadas na migration `V2`
+
 ---
 
 ## Estrutura
@@ -46,19 +69,20 @@ nacionalidade    (varchar 50)        data_publicacao  (date)
 ```text
 src/main
 ├── java/br/com/projects/springdatajpa
-│   ├── Application.java                  # Classe principal
-│   ├── config
-│   │   └── DatabaseConfiguration.java    # Exemplo de configuração manual do DataSource (desativado)
-│   └── model
-│       ├── Autor.java                    # Entidade autor
-│       ├── Livro.java                    # Entidade livro
-│       └── GeneroLivro.java              # Enum dos gêneros
+│   ├── Application.java       # Classe principal
+│   ├── config                 # Configurações (ex: DataSource manual, desativado)
+│   ├── controller             # Endpoints REST e interface GenericController
+│   │   ├── dto                # Objetos de entrada e saída (records)
+│   │   └── mappers            # Mappers do MapStruct
+│   ├── exceptions             # Exceções de negócio
+│   ├── model                  # Entidades JPA e enum de gênero
+│   ├── repository             # Acesso ao banco (Spring Data)
+│   └── service                # Regras de negócio
 └── resources
-    ├── application.yaml                  # Configuração da aplicação
-    └── db/migration
-        └── V1__cria_tabelas_autor_e_livro.sql   # Script do Flyway
+    ├── application.yaml       # Configuração da aplicação
+    └── db/migration           # Scripts do Flyway (V1 e V2)
 ```
- 
+
 ---
 
 ## Variáveis de ambiente
@@ -68,7 +92,7 @@ As credenciais ficam em um arquivo `.env`, que não é enviado para o repositór
 ```bash
 # Windows
 copy .env.example .env
- 
+
 # Linux/Mac
 cp .env.example .env
 ```
@@ -80,7 +104,7 @@ cp .env.example .env
 | `POSTGRES_DB` | Nome do banco |
 | `PGADMIN_DEFAULT_EMAIL` | E-mail de login do pgAdmin |
 | `PGADMIN_DEFAULT_PASSWORD` | Senha de login do pgAdmin |
- 
+
 ---
 
 ## Como executar
@@ -107,12 +131,12 @@ docker run --name springdatajpa-pgadmin -p 15432:80 --env-file .env --network sp
 ```bash
 # Windows
 mvnw.cmd spring-boot:run
- 
+
 # Linux/Mac
 ./mvnw spring-boot:run
 ```
 
-Ao subir, o Flyway cria as tabelas automaticamente a partir dos scripts em `db/migration`, e o Hibernate confere se as entidades batem com as tabelas (`ddl-auto: validate`).
+A API sobe em `http://localhost:8080`. Ao subir, o Flyway cria as tabelas automaticamente a partir dos scripts em `db/migration`, e o Hibernate confere se as entidades batem com as tabelas (`ddl-auto: validate`).
 
 ### pgAdmin
 
@@ -126,7 +150,7 @@ Com os containers rodando, o pgAdmin fica disponível em `http://localhost:15432
 | Password | O valor de `POSTGRES_PASSWORD` |
 
 > Os containers desligam quando o computador reinicia. Para ligar de novo: `docker start springdatajpa-db springdatajpa-pgadmin`
- 
+
 ---
 
 ## Anotações de estudo
@@ -137,7 +161,7 @@ Durante o desenvolvimento, registro o que aprendo na pasta [`docs`](docs):
 |---------|----------|
 | [Spring Data JPA](docs/SpringDataJPA.md) | Mapeamento de entidades, relacionamentos, `BigDecimal` e Lombok |
 | [Docker](docs/docker.md) | Comandos do Docker, PostgreSQL, pgAdmin e problemas comuns |
- 
+
 ---
 
 ## O que pratiquei neste projeto
@@ -146,8 +170,14 @@ Durante o desenvolvimento, registro o que aprendo na pasta [`docs`](docs):
 - Relacionamentos `@ManyToOne` e `@OneToMany`, com `@JoinColumn` e carregamento `LAZY`
 - `enum` mapeado com `@Enumerated(EnumType.STRING)`
 - `BigDecimal` para valores monetários
-- Versionamento do banco com Flyway e validação do schema pelo Hibernate
+- Versionamento do banco com Flyway (incluindo uma migration de auditoria) e validação do schema pelo Hibernate
 - PostgreSQL e pgAdmin em containers Docker, com rede entre os containers
 - Credenciais em variáveis de ambiente (`.env`)
 - Configuração do pool de conexões HikariCP pelo `application.yaml`
-- Lombok (`@Getter` e `@Setter`) nas entidades
+- Lombok nas entidades e na injeção por construtor (`@RequiredArgsConstructor`)
+- Endpoints REST com `ResponseEntity`, status HTTP adequados e cabeçalho `Location` no `201`
+- DTOs com `record` e validação com Bean Validation (`@Valid`, `@NotBlank`, `@Size`, `@PastOrPresent`)
+- Pesquisa com filtros opcionais
+- Exceções de negócio para registro duplicado (`409`) e operação não permitida
+- MapStruct para converter entidades e DTOs, ignorando o `id` vindo do corpo da requisição
+- Interface com método `default` (`GenericController`) para reaproveitar a geração do `Location`
