@@ -1,10 +1,7 @@
 package br.com.projects.springdatajpa.controller;
 
 import br.com.projects.springdatajpa.controller.dto.AutorDTO;
-import br.com.projects.springdatajpa.controller.dto.ErroResposta;
 import br.com.projects.springdatajpa.controller.mappers.AutorMapper;
-import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
-import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.model.Autor;
 import br.com.projects.springdatajpa.service.AutorService;
 import jakarta.validation.Valid;
@@ -19,21 +16,16 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/autores")
 @RequiredArgsConstructor
-public class AutorController implements GenericController{
+public class AutorController implements GenericController {
     private final AutorService service;
     private final AutorMapper mapper;
 
     @PostMapping
-    public ResponseEntity<Object> salvar(@RequestBody @Valid AutorDTO dto){
-        try {
-            Autor autor = mapper.toEntity(dto);
-            service.salvar(autor);
-            var location = gerarHeaderLocation(autor.getId());
-            return ResponseEntity.created(location).build();
-        } catch (RegistroDuplicadoException e){
-            var erroDTO = ErroResposta.conflito(e.getMessage());
-            return ResponseEntity.status(erroDTO.status()).body(erroDTO);
-        }
+    public ResponseEntity<Void> salvar(@RequestBody @Valid AutorDTO dto) {
+        Autor autor = mapper.toEntity(dto);
+        service.salvar(autor);
+        var location = gerarHeaderLocation(autor.getId());
+        return ResponseEntity.created(location).build();
     }
 
     @GetMapping("{id}")
@@ -48,41 +40,31 @@ public class AutorController implements GenericController{
     @GetMapping
     public ResponseEntity<List<AutorDTO>> pesquisaDetalhada(
             @RequestParam(required = false) String nome,
-            @RequestParam(required = false) String nacionalidade){
+            @RequestParam(required = false) String nacionalidade) {
         List<Autor> resultado = service.pesquisaDetalhada(nome, nacionalidade);
         List<AutorDTO> lista = resultado.stream().map(mapper::toDTO).toList();
         return ResponseEntity.ok(lista);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Object> deletarAutor(@PathVariable String id){
-        try {
-            var idAutor = UUID.fromString(id);
-            Optional<Autor> autorOptional = service.obterPorId(idAutor);
-            if (autorOptional.isEmpty()) {
-                return ResponseEntity.notFound().build();
-            }
-            service.deletar(autorOptional.get());
-            return ResponseEntity.noContent().build();
-        } catch (OperacaoNaoPermitidaException e){
-            var erroResposta = ErroResposta.respostaPadrao(e.getMessage());
-            return ResponseEntity.status(erroResposta.status()).body(erroResposta);
+    public ResponseEntity<Void> deletarAutor(@PathVariable String id) {
+        var idAutor = UUID.fromString(id);
+        Optional<Autor> autorOptional = service.obterPorId(idAutor);
+        if (autorOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
+        service.deletar(autorOptional.get());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Object> atualizarAutor(@PathVariable UUID id, @RequestBody @Valid AutorDTO dto){
-        try {
-            Autor autor = mapper.toEntity(dto);
-            autor.setId(id);
-            Optional<Autor> atualizado = service.atualizarAutor(id, autor);
-            if (atualizado.isEmpty()) {
-                return ResponseEntity.notFound().build();
-            }
-            return ResponseEntity.noContent().build();
-        } catch (RegistroDuplicadoException e){
-            var erroDTO = ErroResposta.conflito(e.getMessage());
-            return ResponseEntity.status(erroDTO.status()).body(erroDTO);
+    public ResponseEntity<Void> atualizarAutor(@PathVariable UUID id, @RequestBody @Valid AutorDTO dto) {
+        Autor autor = mapper.toEntity(dto);
+        autor.setId(id);
+        Optional<Autor> atualizado = service.atualizarAutor(id, autor);
+        if (atualizado.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
+        return ResponseEntity.noContent().build();
     }
 }

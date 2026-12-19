@@ -66,4 +66,14 @@ public class GlobalExceptionHandler {
     public ErroResposta handleOperacaoNaoPermitida(OperacaoNaoPermitidaException e) {
         return ErroResposta.respostaPadrao(e.getMessage());
     }
+
+    // 500: qualquer erro não previsto, com mensagem genérica
+    @ExceptionHandler(RuntimeException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ErroResposta handleErrosNaoTratados(RuntimeException e) {
+        return new ErroResposta(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Ocorreu um erro inesperado. Entre em contato com o suporte",
+                List.of());
+    }
 }
