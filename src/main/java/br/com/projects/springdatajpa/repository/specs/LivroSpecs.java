@@ -2,6 +2,8 @@ package br.com.projects.springdatajpa.repository.specs;
 
 import br.com.projects.springdatajpa.model.GeneroLivro;
 import br.com.projects.springdatajpa.model.Livro;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
@@ -32,9 +34,10 @@ public final class LivroSpecs {
         return (root, query, cb) -> cb.between(root.get("dataPublicacao"), inicio, fim);
     }
 
-    public static Specification<Livro> nomeAutorLike(String nome) {
-        // join autor: upper(autor.nome) like (%:param%)
-        return (root, query, cb) ->
-                cb.like(cb.upper(root.get("autor").get("nome")), "%" + nome.toUpperCase() + "%");
+    public static Specification<Livro> nomeAutorLike(String nome){
+        return (root, query, cb) -> {
+            Join<Object, Object> joinAutor = root.join("autor", JoinType.LEFT);
+            return cb.like( cb.upper(joinAutor.get("nome")), "%" + nome.toUpperCase() + "%" );
+        };
     }
 }
