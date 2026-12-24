@@ -61,4 +61,23 @@ public class LivroController implements GenericController {
                 .toList();
         return ResponseEntity.ok(lista);
     }
+
+    @PutMapping("/{id}")                                             // --> faltava: liga o método ao PUT /livros/{id}
+    public ResponseEntity<Void> atualizar(
+            @PathVariable String id, @RequestBody @Valid CadastroLivroDTO dto) {
+        return livroService.obterPorId(UUID.fromString(id))
+                .map(livro -> {
+                    Livro entidadeAux = mapper.toEntity(dto);
+
+                    livro.setDataPublicacao(entidadeAux.getDataPublicacao());
+                    livro.setIsbn(entidadeAux.getIsbn());
+                    livro.setPreco(entidadeAux.getPreco());
+                    livro.setGenero(entidadeAux.getGenero());
+                    livro.setTitulo(entidadeAux.getTitulo());
+
+                    livroService.atualizar(livro, dto.idAutor());
+
+                    return ResponseEntity.noContent().<Void>build();
+                }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
 }

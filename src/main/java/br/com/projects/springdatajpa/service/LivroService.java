@@ -66,4 +66,14 @@ public class LivroService {
 
         return livroRepository.findAll(specs);
     }
+
+    public void atualizar(Livro livro, UUID idAutor) {
+        if (livro.getId() == null) {
+            throw new IllegalArgumentException("Para atualizar, é necessário que o livro já esteja salvo na base!");
+        }
+        Autor autor = autorRepository.findById(idAutor)                                       // --> mesma busca do salvar
+                .orElseThrow(() -> new RegistroNaoEncontradoException("Autor não encontrado"));   // --> autor inexistente vira 404 no handler
+        livro.setAutor(autor);
+        livroRepository.save(livro);
+    }
 }
