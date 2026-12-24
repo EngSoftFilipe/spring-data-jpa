@@ -2,6 +2,7 @@ package br.com.projects.springdatajpa.controller.common;
 
 import br.com.projects.springdatajpa.controller.dto.ErroCampo;
 import br.com.projects.springdatajpa.controller.dto.ErroResposta;
+import br.com.projects.springdatajpa.exceptions.CampoInvalidoException;
 import br.com.projects.springdatajpa.exceptions.OperacaoNaoPermitidaException;
 import br.com.projects.springdatajpa.exceptions.RegistroDuplicadoException;
 import br.com.projects.springdatajpa.exceptions.RegistroNaoEncontradoException;
@@ -34,6 +35,16 @@ public class GlobalExceptionHandler {
                 listaErros);
     }
 
+    // 422: uma regra de negócio reprovou um campo específico (ex: preço obrigatório)
+    @ExceptionHandler(CampoInvalidoException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    public ErroResposta handleCampoInvalido(CampoInvalidoException e) {
+        return new ErroResposta(
+                HttpStatus.UNPROCESSABLE_CONTENT.value(),
+                "Erro de validação",
+                List.of(new ErroCampo(e.getCampo(), e.getMessage())));
+    }
+
     // 409: o validator encontrou um registro duplicado
     @ExceptionHandler(RegistroDuplicadoException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -41,7 +52,7 @@ public class GlobalExceptionHandler {
         return ErroResposta.conflito(e.getMessage());
     }
 
-    // 409: a constraint do banco barrou (ex: ISBN repetido)
+    // 409: a constraint do banco barrou (ex: ISBN repetido); nunca devolve a mensagem do banco
     @ExceptionHandler(DataIntegrityViolationException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErroResposta handleDataIntegrity(DataIntegrityViolationException e) {
@@ -75,15 +86,5 @@ public class GlobalExceptionHandler {
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "Ocorreu um erro inesperado. Entre em contato com o suporte",
                 List.of());
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public ErroResposta handleDataIntegrityViolation(DataIntegrityViolationException e) {
-        if (e.getCause() instanceof org.hibernate.exception.ConstraintViolationException cve // --> a causa real vem do Hibernate
-                && "uk_livro_isbn".equals(cve.getConstraintName())) { // --> qual constraint o banco reclamou
-            return ErroResposta.conflito("ISBN já cadastrado");
-        }
-        return ErroResposta.conflito("Registro em conflito com dados existentes"); // --> outras constraints: mensagem genérica
     }
 }
