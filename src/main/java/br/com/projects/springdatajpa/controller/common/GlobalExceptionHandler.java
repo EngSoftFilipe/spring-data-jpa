@@ -76,4 +76,14 @@ public class GlobalExceptionHandler {
                 "Ocorreu um erro inesperado. Entre em contato com o suporte",
                 List.of());
     }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErroResposta handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        if (e.getCause() instanceof org.hibernate.exception.ConstraintViolationException cve // --> a causa real vem do Hibernate
+                && "uk_livro_isbn".equals(cve.getConstraintName())) { // --> qual constraint o banco reclamou
+            return ErroResposta.conflito("ISBN já cadastrado");
+        }
+        return ErroResposta.conflito("Registro em conflito com dados existentes"); // --> outras constraints: mensagem genérica
+    }
 }
