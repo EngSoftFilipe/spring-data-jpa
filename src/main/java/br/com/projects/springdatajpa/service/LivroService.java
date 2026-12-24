@@ -42,7 +42,6 @@ public class LivroService {
                                 GeneroLivro genero, Integer anoPublicacao) {
 
         // select * from livro where 0 = 0
-        // Specification<Livro> specs = Specification.where((root, query, cb) -> cb.conjunction()); => Jeito antigo
         Specification<Livro> specs = Specification.unrestricted();
 
         if (isbn != null) {
@@ -57,7 +56,13 @@ public class LivroService {
             specs = specs.and(generoEqual(genero));
         }
 
-        // nomeAutor e anoPublicacao: filtros ainda não implementados
+        if (anoPublicacao != null) {
+            specs = specs.and(anoPublicacaoEqual(anoPublicacao));
+        }
+
+        if (nomeAutor != null) {
+            specs = specs.and(nomeAutorLike(nomeAutor));
+        }
 
         return livroRepository.findAll(specs);
     }

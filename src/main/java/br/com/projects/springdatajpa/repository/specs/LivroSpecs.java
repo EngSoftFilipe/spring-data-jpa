@@ -4,7 +4,12 @@ import br.com.projects.springdatajpa.model.GeneroLivro;
 import br.com.projects.springdatajpa.model.Livro;
 import org.springframework.data.jpa.domain.Specification;
 
-public class LivroSpecs {
+import java.time.LocalDate;
+
+public final class LivroSpecs {
+
+    private LivroSpecs() {
+    }
 
     public static Specification<Livro> isbnEqual(String isbn) {
         return (root, query, cb) -> cb.equal(root.get("isbn"), isbn);
@@ -18,5 +23,18 @@ public class LivroSpecs {
 
     public static Specification<Livro> generoEqual(GeneroLivro genero) {
         return (root, query, cb) -> cb.equal(root.get("genero"), genero);
+    }
+
+    public static Specification<Livro> anoPublicacaoEqual(Integer anoPublicacao) {
+        // data_publicacao between 'ano-01-01' and 'ano-12-31'
+        LocalDate inicio = LocalDate.of(anoPublicacao, 1, 1);
+        LocalDate fim = LocalDate.of(anoPublicacao, 12, 31);
+        return (root, query, cb) -> cb.between(root.get("dataPublicacao"), inicio, fim);
+    }
+
+    public static Specification<Livro> nomeAutorLike(String nome) {
+        // join autor: upper(autor.nome) like (%:param%)
+        return (root, query, cb) ->
+                cb.like(cb.upper(root.get("autor").get("nome")), "%" + nome.toUpperCase() + "%");
     }
 }
